@@ -9,6 +9,7 @@ Mesma infraestrutura do dashboard do Sesc (`Nexus/Sesc/dashboard-sesc`).
 - **Login:** `/api/clients/auth/*` da API Nexus, com JWT de 8h em `sessionStorage`.
   - No primeiro acesso o usuário é obrigado a trocar a senha provisória.
   - Contas de outro cliente (ex.: `sesc-sp`) são recusadas. O admin da Nexus entra.
+  - Acesso geral (`national_user`, login `senac-geral`): vê os mesmos dados, telas e filtros do admin, só do Senac e sem a gestão de acessos.
 - **Dados:** vêm só de `GET /api/clients/surveys/{senac-populacao|senac-empresarios}/data`.
   - A API lê a planilha Google e aplica a máscara de escopo no servidor: o usuário estadual recebe só o marcador Brasil / sua região / seu estado.
   - Contrato em `Nexus/api/docs/CLIENT_SURVEYS.md`.

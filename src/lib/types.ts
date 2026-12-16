@@ -1,4 +1,5 @@
-export type Role = "state_user" | "nexus_admin"
+/** national_user: todos os dados do próprio cliente, sem gestão de acessos */
+export type Role = "state_user" | "national_user" | "nexus_admin"
 
 export interface ClientUser {
   id: string
@@ -18,7 +19,7 @@ export interface ClientUser {
 }
 
 export interface ClientScope {
-  level: "state" | "admin"
+  level: "state" | "national" | "admin"
   client: string
   uf: string | null
   region: string | null

@@ -189,7 +189,7 @@ export interface BreakdownDef {
   column?: string
   groups?: OptionGroup[]
   hideCodes?: number[]
-  /** região da linha: só existe para o admin */
+  /** região da linha: só existe para admin e national_user */
   special?: "region"
 }
 

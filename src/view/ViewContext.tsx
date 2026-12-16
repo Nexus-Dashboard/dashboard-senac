@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
-import { useAuth } from "../lib/auth/AuthContext"
+import { seesAllData, useAuth } from "../lib/auth/AuthContext"
 import type { ScopeKey } from "../data/engine"
 import type { RegionSlug } from "../lib/geo"
 import { BRAND } from "../lib/brand"
@@ -20,7 +20,8 @@ interface ViewState {
 interface ViewContextValue extends ViewState {
   ownUF: string | null
   ownRegion: RegionSlug | null
-  isAdmin: boolean
+  /** todos os estados e regiões (admin e acesso geral) */
+  seesAll: boolean
   setScope: (scope: ScopeKey) => void
   setCompare: (compare: boolean) => void
   setAudience: (audience: AudienceMode) => void
@@ -33,9 +34,9 @@ const STORAGE_PREFIX = `${BRAND.storagePrefix}.view.`
 
 export function ViewProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth()
-  const isAdmin = session?.user.role === "nexus_admin"
-  const ownUF = isAdmin ? null : session?.user.uf ?? null
-  const ownRegion = (isAdmin ? null : (session?.user.region as RegionSlug | null)) ?? null
+  const seesAll = seesAllData(session)
+  const ownUF = seesAll ? null : session?.user.uf ?? null
+  const ownRegion = (seesAll ? null : (session?.user.region as RegionSlug | null)) ?? null
   const storageKey = STORAGE_PREFIX + (session?.user.id ?? "anon")
 
   const initial = useMemo<ViewState>(() => {
@@ -50,12 +51,12 @@ export function ViewProvider({ children }: { children: ReactNode }) {
       if (!stored) return fallback
       const parsed = JSON.parse(stored) as ViewState
       // Nunca confiar num escopo guardado fora do permitido
-      if (!isAdmin && !allowedForState(parsed.scope, ownUF, ownRegion)) return fallback
+      if (!seesAll && !allowedForState(parsed.scope, ownUF, ownRegion)) return fallback
       return { ...fallback, ...parsed }
     } catch {
       return fallback
     }
-  }, [storageKey, isAdmin, ownUF, ownRegion])
+  }, [storageKey, seesAll, ownUF, ownRegion])
 
   const [state, setState] = useState<ViewState>(initial)
   useEffect(() => setState(initial), [initial])
@@ -70,10 +71,10 @@ export function ViewProvider({ children }: { children: ReactNode }) {
 
   const setScope = useCallback(
     (scope: ScopeKey) => {
-      if (!isAdmin && !allowedForState(scope, ownUF, ownRegion)) return
+      if (!seesAll && !allowedForState(scope, ownUF, ownRegion)) return
       setState((current) => ({ ...current, scope }))
     },
-    [isAdmin, ownUF, ownRegion],
+    [seesAll, ownUF, ownRegion],
   )
 
   const value = useMemo<ViewContextValue>(
@@ -81,14 +82,14 @@ export function ViewProvider({ children }: { children: ReactNode }) {
       ...state,
       ownUF,
       ownRegion,
-      isAdmin,
+      seesAll,
       setScope,
       setCompare: (compare) => setState((current) => ({ ...current, compare })),
       setAudience: (audience) => setState((current) => ({ ...current, audience })),
       setFilters: (survey, filters) =>
         setState((current) => ({ ...current, filters: { ...current.filters, [survey]: filters } })),
     }),
-    [state, ownUF, ownRegion, isAdmin, setScope],
+    [state, ownUF, ownRegion, seesAll, setScope],
   )
 
   return <ViewContext.Provider value={value}>{children}</ViewContext.Provider>

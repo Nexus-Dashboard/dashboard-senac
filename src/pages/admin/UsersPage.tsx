@@ -18,7 +18,7 @@ import {
 } from "lucide-react"
 import { api, ApiError } from "../../lib/api"
 import type { ClientUser } from "../../lib/types"
-import { REGION_LABELS, UFS, UF_LABELS, UF_TO_REGION, type RegionSlug } from "../../lib/geo"
+import { NATIONAL_UF, REGION_LABELS, UFS, UF_LABELS, UF_TO_REGION, type RegionSlug } from "../../lib/geo"
 import { useAuth } from "../../lib/auth/AuthContext"
 import { Button, Card, EmptyState, Segmented, Skeleton } from "../../components/ui/primitives"
 import { date, int } from "../../lib/format"
@@ -104,7 +104,7 @@ export function UsersPage() {
             <ShieldCheck className="h-7 w-7 text-navy-700" aria-hidden /> Gestão de acessos
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-2">
-            Um acesso por estado para cada cliente. Senhas provisórias aparecem uma única vez: copie e envie por canal seguro.
+            Um acesso por estado para cada cliente, mais o acesso geral, que vê todos os estados sem esta tela de gestão. Senhas provisórias aparecem uma única vez: copie e envie por canal seguro.
           </p>
         </div>
         <Button onClick={() => setDialog({ kind: "create" })}>
@@ -214,12 +214,16 @@ export function UsersPage() {
                   <td className="px-4 py-3">
                     <p className="font-semibold text-ink">{user.identity}</p>
                     <p className="text-xs text-ink-3">
-                      {user.role === "state_user" && user.uf ? unitName(user.uf, user.client) : user.name}
+                      {user.role !== "nexus_admin" && user.uf ? unitName(user.uf, user.client) : user.name}
                       {user.role === "nexus_admin" && <span className="ml-1.5 rounded bg-navy-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">admin</span>}
                     </p>
                   </td>
                   <td className="px-4 py-3 text-ink-2">
-                    {user.uf ? (
+                    {user.uf === NATIONAL_UF ? (
+                      <>
+                        Brasil <span className="text-ink-3">· Nacional</span>
+                      </>
+                    ) : user.uf ? (
                       <>
                         {UF_LABELS[user.uf]} <span className="text-ink-3">· {REGION_LABELS[user.region as RegionSlug]}</span>
                       </>
@@ -460,6 +464,8 @@ function UserForm({
   onSaved: (user: ClientUser, temporaryPassword?: string) => void
 }) {
   const editing = Boolean(user)
+  // Acesso geral e admin não têm estado: só o nome é editável
+  const hasState = !user || user.role === "state_user"
   const [client, setClient] = useState<"sesc" | "senac">((user?.client as "sesc" | "senac") ?? "senac")
   const [uf, setUf] = useState(user?.uf ?? "")
   const [login, setLogin] = useState(user?.login ?? "")
@@ -476,12 +482,12 @@ function UserForm({
   const loginValid = /^[a-z0-9][a-z0-9._-]{0,30}$/.test(login)
   // A API responde 500 para UF inválida: só envia UF da lista
   const ufValid = UFS.includes(uf)
-  const valid = ufValid && name.trim().length > 0 && (editing || loginValid)
+  const valid = (ufValid || !hasState) && name.trim().length > 0 && (editing || loginValid)
 
   const mutation = useMutation({
     mutationFn: async () => {
       if (editing) {
-        const result = await api<{ user: ClientUser }>(`/api/clients/users/${user!.id}`, { method: "PUT", body: { name: name.trim(), uf } })
+        const result = await api<{ user: ClientUser }>(`/api/clients/users/${user!.id}`, { method: "PUT", body: { name: name.trim(), ...(hasState && { uf }) } })
         return { user: result.user, temporaryPassword: undefined }
       }
       return api<{ user: ClientUser; temporaryPassword?: string }>("/api/clients/users", {
@@ -516,22 +522,24 @@ function UserForm({
             />
           </div>
         )}
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold text-ink-2">Estado (UF)</span>
-          <select
-            value={uf}
-            onChange={(event) => setUf(event.target.value)}
-            className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-blue/30"
-          >
-            <option value="">Selecione…</option>
-            {UFS.map((item) => (
-              <option key={item} value={item}>
-                {UF_LABELS[item]} ({item})
-              </option>
-            ))}
-          </select>
-          {region && <span className="mt-1 block text-[11px] text-ink-3">Região {region}: derivada automaticamente da UF.</span>}
-        </label>
+        {hasState && (
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-ink-2">Estado (UF)</span>
+            <select
+              value={uf}
+              onChange={(event) => setUf(event.target.value)}
+              className="w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-blue/30"
+            >
+              <option value="">Selecione…</option>
+              {UFS.map((item) => (
+                <option key={item} value={item}>
+                  {UF_LABELS[item]} ({item})
+                </option>
+              ))}
+            </select>
+            {region && <span className="mt-1 block text-[11px] text-ink-3">Região {region}: derivada automaticamente da UF.</span>}
+          </label>
+        )}
         {!editing && (
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold text-ink-2">Login</span>

@@ -22,7 +22,7 @@ export function ScopeControls({ config }: { config: SurveyConfig }) {
 
   return (
     <div className="contents">
-      {view.isAdmin ? (
+      {view.seesAll ? (
         <label className="relative inline-flex items-center">
           <span className="sr-only">Recorte geográfico</span>
           <select

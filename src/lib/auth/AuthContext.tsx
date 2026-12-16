@@ -189,8 +189,14 @@ export function needsPasswordChange(session: Session | null) {
   return Boolean(session?.mustChangePassword && !(import.meta.env.DEV && session.devSkipPasswordChange))
 }
 
+/** Gestão de acessos: só o admin da Nexus */
 export function isAdmin(session: Session | null) {
   return session?.user.role === "nexus_admin"
+}
+
+/** Dados e filtros de todos os estados: admin e acesso geral do cliente */
+export function seesAllData(session: Session | null) {
+  return isAdmin(session) || session?.user.role === "national_user"
 }
 
 export { ApiError }

@@ -1,7 +1,7 @@
 // Grafia padrão das unidades: "Sesc em São Paulo", "Sesc no Rio de Janeiro",
 // "Sesc na Bahia" (preposição + artigo que o nome de cada estado pede).
 
-import { UF_LABELS } from "./geo"
+import { NATIONAL_UF, UF_LABELS } from "./geo"
 import { BRAND } from "./brand"
 
 type Preposition = "em" | "no" | "na"
@@ -30,8 +30,9 @@ export function ofState(uf: string) {
 
 const CLIENT_NAMES: Record<string, string> = { sesc: "Sesc", senac: "Senac", nexus: "Nexus" }
 
-/** "Sesc em São Paulo" (cliente do painel ou o informado) */
+/** "Sesc em São Paulo" ou "Sesc Geral" (cliente do painel ou o informado) */
 export function unitName(uf: string | null | undefined, client?: string) {
   const name = (client && CLIENT_NAMES[client]) || BRAND.name
+  if (uf === NATIONAL_UF) return `${name} Geral`
   return uf ? `${name} ${inState(uf)}` : name
 }

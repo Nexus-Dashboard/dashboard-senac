@@ -61,7 +61,7 @@ export function scopeMask(ds: Dataset, scope: ScopeKey): Mask {
   return out
 }
 
-/** Região de cada linha (só para o admin, que recebe a UF) */
+/** Região de cada linha (só para admin e national_user, que recebem a UF) */
 export function regionCodes(ds: Dataset, regions: RegionSlug[]): Uint8Array | null {
   if (!ds.uf) return null
   const byIndex = ds.ufValues.map((uf) => regions.indexOf(UF_TO_REGION[uf]) + 1)

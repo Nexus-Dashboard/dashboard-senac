@@ -13,7 +13,7 @@ interface RawColumn {
 export interface SurveyPayload {
   success: true
   survey: { id: string; client: string; title: string; fileName: string | null; modifiedTime: string | null }
-  scope: { level: "state"; client: string; uf: string; region: string } | { level: "admin" }
+  scope: { level: "state"; client: string; uf: string; region: string } | { level: "national"; client: string } | { level: "admin" }
   n: number
   order: string[]
   columns: Record<string, RawColumn>
@@ -43,7 +43,7 @@ export interface Dataset {
   nums: Record<string, Float64Array>
   /** state_user: 2 = estado, 1 = região, 0 = fora */
   geo: Uint8Array | null
-  /** admin: índice (1..) em ufValues */
+  /** admin e national_user: índice (1..) em ufValues */
   uf: Codes | null
   ufValues: string[]
 }

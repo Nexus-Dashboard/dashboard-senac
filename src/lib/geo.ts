@@ -30,6 +30,9 @@ export const REGION_LABELS: Record<RegionSlug, string> = {
   sul: "Sul",
 }
 
+/** UF do acesso geral (national_user). Não é estado: fica fora de UF_LABELS e UFS */
+export const NATIONAL_UF = "BR"
+
 export const UFS = Object.keys(UF_LABELS).sort((a, b) => UF_LABELS[a].localeCompare(UF_LABELS[b], "pt-BR"))
 
 export function ufsOfRegion(region: RegionSlug) {
