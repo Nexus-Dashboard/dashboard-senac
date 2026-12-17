@@ -131,8 +131,8 @@ export function NpsPanel({ series, asTable }: { series: NpsSeries[]; asTable?: b
           ))}
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-ink-3">
-          NPS = % promotores (notas 9 e 10) − % detratores (0 a 6), ponderado, sem NS/NR. O relatório mostra 64 no total porque esse número foi
-          calculado sem ponderação; os valores por segmento do relatório são ponderados, como aqui.
+          NPS = % promotores (notas 9 e 10) − % detratores (0 a 6), ponderado, sem NS/NR. Como no relatório, na amostra total as notas são
+          arredondadas antes da soma; nos recortes o valor vem direto da base.
         </p>
       </div>
     </div>

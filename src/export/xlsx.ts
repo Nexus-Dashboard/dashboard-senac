@@ -48,7 +48,7 @@ export async function exportXlsx(meta: ExportMeta, sections: XlsxSection[], file
     [text("Nota", { fontWeight: "bold" }), text(meta.sampleNote, { wrap: true })],
     [
       text("Leitura", { fontWeight: "bold" }),
-      text("Percentuais ponderados sobre quem respondeu a cada pergunta. As bases são o número de entrevistas (não ponderado).", { wrap: true }),
+      text("Percentuais ponderados sobre quem respondeu a cada pergunta, arredondados ao inteiro como na tela e no relatório. As bases são o número de entrevistas (não ponderado).", { wrap: true }),
     ],
     [],
     [text(meta.disclaimer, { fontWeight: "bold", textColor: "#B4410C" })],

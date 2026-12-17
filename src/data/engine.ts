@@ -110,6 +110,21 @@ export function share(dist: Distribution, codes: Iterable<number>) {
   return sum / dist.base
 }
 
+/** Proporção como aparece na tela, em percentual inteiro (0,5579 -> 0,56) */
+export function roundShare(value: number) {
+  return Math.round(value * 100) / 100
+}
+
+/** Soma de parcelas já arredondadas, como o relatório faz (55,79 + 25,71 -> 56 + 26 = 82%, não 81,50%) */
+export function sumRounded(parts: number[]) {
+  return roundShare(parts.reduce((sum, part) => sum + roundShare(part), 0))
+}
+
+/** Amostra inteira, sem recorte nem filtro: é o que o relatório chama de "amostra total" */
+export function isTotalSample(ds: Dataset, mask: Mask) {
+  return countMask(mask) === ds.n
+}
+
 export interface MultiDistribution extends Distribution {
   byMention: Float64Array[]
 }
@@ -283,36 +298,36 @@ export interface NpsResult {
   n: number
 }
 
-/** Notas 0-10 gravadas como código = nota + offset; códigos excluídos (NS/NR) ficam fora da base */
+/**
+ * Notas 0-10 gravadas como código = nota + offset; códigos excluídos (NS/NR) ficam fora da base.
+ * Na amostra total o relatório soma as notas já arredondadas (71 - 7 = 64, e não 65,6);
+ * nos recortes ele usa o valor direto da base.
+ */
 export function npsScores(ds: Dataset, def: { column: string; offset: number; excludeCodes: number[] }, mask: Mask): NpsResult {
   const codes = ds.codes[def.column]
   const excluded = new Set(def.excludeCodes)
-  let promoters = 0
-  let passives = 0
-  let detractors = 0
+  const grades = new Float64Array(11)
+  let base = 0
   let n = 0
   if (codes) {
     for (let i = 0; i < ds.n; i++) {
       const code = codes[i]
       if (!mask[i] || code === 0 || excluded.has(code)) continue
-      const grade = code - def.offset
       const w = ds.weight[i]
-      if (grade >= 9) promoters += w
-      else if (grade >= 7) passives += w
-      else detractors += w
+      grades[code - def.offset] += w
+      base += w
       n++
     }
   }
-  const base = promoters + passives + detractors
-  const share = (value: number) => (base ? value / base : NaN)
-  return {
-    promoters: share(promoters),
-    passives: share(passives),
-    detractors: share(detractors),
-    nps: base ? ((promoters - detractors) / base) * 100 : NaN,
-    base,
-    n,
+  const total = isTotalSample(ds, mask)
+  const group = (from: number, to: number) => {
+    if (!base) return NaN
+    const parts = Array.from(grades.slice(from, to + 1), (weight) => weight / base)
+    return total ? sumRounded(parts) : parts.reduce((sum, part) => sum + part, 0)
   }
+  const promoters = group(9, 10)
+  const detractors = group(0, 6)
+  return { promoters, passives: group(7, 8), detractors, nps: (promoters - detractors) * 100, base, n }
 }
 
 // ---------------------------------------------------------------- múltipla resposta por coluna

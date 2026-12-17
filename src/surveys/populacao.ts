@@ -24,7 +24,7 @@ export const populacao: SurveyConfig = {
   description: "5.549 entrevistas face a face com a população de 16 anos ou mais nas 27 UFs.",
   dictionary: populacaoDictionary,
   sampleNote:
-    "Entrevistas face a face (10 a 23/07/2026), cerca de 1.100 por região. Resultados ponderados (weights.rf) conforme a distribuição populacional. Percentuais calculados direto da base podem diferir em até 1 p.p. do relatório, que soma partes já arredondadas.",
+    "Entrevistas face a face (10 a 23/07/2026), cerca de 1.100 por região. Resultados ponderados (weights.rf) conforme a distribuição populacional. Percentuais somados (ex.: muito positiva + um pouco positiva) são a soma das partes já arredondadas, como no relatório.",
 
   filters: [
     { id: "sexo", label: "Sexo", column: "PF1" },
@@ -329,6 +329,7 @@ export const populacao: SurveyConfig = {
           title: "Temas mais importantes para a opinião sobre o Senac",
           instruction: "1ª e 2ª menções",
           columns: ["P13_1_O1", "P13_1_O2"],
+          stackedMentions: true,
           wide: true,
         },
       ],

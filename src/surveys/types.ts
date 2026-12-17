@@ -66,6 +66,10 @@ export interface MultiQuestion extends QuestionBase {
   mentionLabels?: string[]
   residual?: number[]
   hideCodes?: number[]
+  /** o relatório mostra 1ª e 2ª menções empilhadas: no total, o valor é a soma das parcelas arredondadas */
+  stackedMentions?: boolean
+  /** códigos contados só na 1ª menção: na 2ª, "Nenhum" e NS/NR querem dizer que não houve outro tema */
+  firstMentionOnly?: number[]
 }
 
 export interface TextQuestion extends QuestionBase {

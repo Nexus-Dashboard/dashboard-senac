@@ -3,6 +3,7 @@
 // então o arquivo traz exatamente os números exibidos no painel.
 
 import type { Dataset } from "../data/decode"
+import { roundShare } from "../data/engine"
 import type { Question, Section, SurveyConfig } from "../surveys/types"
 import type { Analysis, Series } from "../view/analysis"
 import {
@@ -34,7 +35,9 @@ export interface ExportTable {
   rows: ExportCell[][]
 }
 
-const pctCell = (value: number): ExportCell => (Number.isFinite(value) ? { value, format: "pct" } : null)
+// Grava o percentual inteiro da tela, e não os decimais da base: assim um =SOMA
+// na planilha fecha com os subtotais do relatório (37% + 12% = 49%)
+const pctCell = (value: number): ExportCell => (Number.isFinite(value) ? { value: roundShare(value), format: "pct" } : null)
 const scoreCell = (value: number): ExportCell => (Number.isFinite(value) ? { value, format: "score" } : null)
 
 function baseRow(series: Series[], bases: number[], label = "Base (entrevistas)"): ExportCell[] {

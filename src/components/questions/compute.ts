@@ -7,19 +7,23 @@ import {
   checkboxDistribution,
   codeMean,
   indexScores,
+  isTotalSample,
   npsScores,
   distribution,
   maskFromCodes,
   multiDistribution,
   numMean,
   regionCodes,
+  roundShare,
   share,
+  sumRounded,
   textCodesMatching,
   fold,
   type Mask,
 } from "../../data/engine"
 import { REGIONS, REGION_LABELS } from "../../lib/geo"
 import { valueCodes, valueLabel, variableLabel } from "../../surveys/dictionary"
+import { REPORT_VALUES } from "../../surveys/reportValues"
 import type {
   BreakdownDef,
   GridQuestion,
@@ -44,6 +48,23 @@ import type { MeanGroup } from "../charts/MeanBars"
 import type { ScoreSeries } from "../charts/ScorePanel"
 
 const NOMINAL = ["#0E5A8A", "#3F8FCB", "#8CC3EA", "#F2A964", "#D5641B", "#6B4C9A", "#B28DD6"]
+
+/**
+ * Proporções de uma coluna. Na amostra total, o valor publicado no relatório
+ * (surveys/reportValues.ts) tem prioridade sobre o calculado.
+ */
+function columnShares(ds: Dataset, column: string, mask: Mask) {
+  const dist = distribution(ds, column, mask)
+  const listed = REPORT_VALUES[ds.id]?.[column]
+  const published = listed && isTotalSample(ds, mask) ? listed : {}
+  const of = (code: number) => (dist.base ? (published[code] ?? (dist.weights[code] ?? 0) / dist.base) : NaN)
+  return {
+    dist,
+    of,
+    /** percentual somado (ex.: muito positiva + positiva): fecha com as parcelas exibidas */
+    net: (codes: number[]) => sumRounded(codes.map(of)),
+  }
+}
 
 interface ScaleSpec {
   codes: number[]
@@ -78,15 +99,15 @@ function stackRow(
   topCodes: number[] | undefined,
   base: Omit<StackRow, "segments" | "n" | "top">,
 ): StackRow {
-  const dist = distribution(ds, column, mask)
+  const { dist, of, net } = columnShares(ds, column, mask)
   const segments: StackSegment[] = scale.codes.map((code, index) => ({
     code,
     label: valueLabel(config.dictionary, column, code),
     role: scale.roles[index],
     color: scale.colors?.[index],
-    value: dist.base ? (dist.weights[code] ?? 0) / dist.base : 0,
+    value: dist.base ? of(code) : 0,
   }))
-  return { ...base, segments, n: dist.n, top: topCodes ? share(dist, topCodes) : undefined }
+  return { ...base, segments, n: dist.n, top: topCodes ? net(topCodes) : undefined }
 }
 
 // ---------------------------------------------------------------- quebra por perfil
@@ -176,17 +197,18 @@ function residualCodes(config: SurveyConfig, column: string, codes: number[], ex
   return codes.filter((code) => RESIDUAL_LABEL.test(valueLabel(config.dictionary, column, code)))
 }
 
+// Ordena pelo percentual exibido; empate fica na ordem do questionário, como no relatório
 function orderCodes(codes: number[], values: Map<number, number>, sort: boolean, residual: number[] = []) {
   const main = codes.filter((code) => !residual.includes(code))
   const tail = residual.filter((code) => codes.includes(code))
-  if (sort) main.sort((a, b) => (values.get(b) ?? 0) - (values.get(a) ?? 0))
+  if (sort) main.sort((a, b) => roundShare(values.get(b) ?? 0) - roundShare(values.get(a) ?? 0))
   return [...main, ...tail]
 }
 
 export function singleRank(question: SingleQuestion, config: SurveyConfig, ds: Dataset, series: Series[]) {
   const codes = presentCodes(ds, config, question.column, series, question.hideCodes)
-  const dists = series.map((item) => distribution(ds, question.column, item.mask))
-  const firstValues = new Map(codes.map((code) => [code, dists[0].base ? dists[0].weights[code] / dists[0].base : 0]))
+  const shares = series.map((item) => columnShares(ds, question.column, item.mask))
+  const firstValues = new Map(codes.map((code) => [code, shares[0].of(code) || 0]))
   const residual = residualCodes(config, question.column, codes, question.residual)
   const ordered = orderCodes(codes, firstValues, question.sort !== false, residual)
 
@@ -199,11 +221,11 @@ export function singleRank(question: SingleQuestion, config: SurveyConfig, ds: D
       seriesKey: item.key,
       seriesLabel: item.label,
       color: item.color,
-      value: dists[index].base ? (dists[index].weights[code] ?? 0) / dists[index].base : NaN,
-      n: dists[index].n,
+      value: shares[index].of(code),
+      n: shares[index].dist.n,
     })),
   }))
-  return { rows, bases: dists.map((dist) => dist.n) }
+  return { rows, bases: shares.map((item) => item.dist.n) }
 }
 
 // ---------------------------------------------------------------- grade (itens com a mesma escala)
@@ -213,7 +235,7 @@ export function gridRows(question: GridQuestion, config: SurveyConfig, ds: Datas
   const items = question.columns.map((column, index) => ({
     column,
     label: question.itemLabels?.[index] ?? variableLabel(config.dictionary, column),
-    top: question.topBox ? share(distribution(ds, column, series[0].mask), question.topBox.codes) : 0,
+    top: question.topBox ? columnShares(ds, column, series[0].mask).net(question.topBox.codes) : 0,
   }))
   if (question.sort) items.sort((a, b) => (Number.isFinite(b.top) ? b.top : -1) - (Number.isFinite(a.top) ? a.top : -1))
 
@@ -244,7 +266,20 @@ export function multiRank(question: MultiQuestion, config: SurveyConfig, ds: Dat
   const hidden = new Set(question.hideCodes ?? [])
   const known = valueCodes(config.dictionary, question.columns[0])
   const codes = known.filter((code) => !hidden.has(code) && dists.some((dist) => (dist.weights[code] ?? 0) > 0))
-  const firstValues = new Map(codes.map((code) => [code, dists[0].base ? dists[0].weights[code] / dists[0].base : 0]))
+
+  // O relatório só soma as parcelas arredondadas no slide da amostra total, que
+  // empilha as menções; nos slides por perfil o valor vem direto da base.
+  const total = series.map((item) => isTotalSample(ds, item.mask))
+  const firstOnly = new Set(question.firstMentionOnly ?? [])
+  const valueOf = (index: number, code: number) => {
+    const { base, weights, byMention } = dists[index]
+    if (!base) return NaN
+    if (firstOnly.has(code)) return (byMention[0][code] ?? 0) / base
+    if (question.stackedMentions && total[index]) return sumRounded(byMention.map((mention) => (mention[code] ?? 0) / base))
+    return (weights[code] ?? 0) / base
+  }
+
+  const firstValues = new Map(codes.map((code) => [code, valueOf(0, code) || 0]))
   const residual = residualCodes(config, question.columns[0], codes, question.residual)
   const ordered = orderCodes(codes, firstValues, true, residual)
 
@@ -256,7 +291,7 @@ export function multiRank(question: MultiQuestion, config: SurveyConfig, ds: Dat
       seriesKey: item.key,
       seriesLabel: item.label,
       color: item.color,
-      value: dists[index].base ? (dists[index].weights[code] ?? 0) / dists[index].base : NaN,
+      value: valueOf(index, code),
       n: dists[index].n,
     })),
   }))
@@ -369,8 +404,8 @@ export function kpiValue(kpi: Kpi, ds: Dataset, mask: Mask): { value: number; n:
     const dist = distribution(ds, metric.column, mask)
     return { value: share(dist, textCodesMatching(ds, metric.column, metric.term)), n: dist.n }
   }
-  const dist = distribution(ds, metric.column, mask)
-  return { value: share(dist, metric.codes), n: dist.n }
+  const { dist, net } = columnShares(ds, metric.column, mask)
+  return { value: net(metric.codes), n: dist.n }
 }
 
 // ---------------------------------------------------------------- indicador, NPS e múltipla por coluna
@@ -415,6 +450,6 @@ export function checkboxRank(question: CheckboxQuestion, config: SurveyConfig, d
       n: dists[seriesIndex].n,
     })),
   }))
-  const main = rows.filter((row) => !row.residual).sort((a, b) => (b.values[0].value || 0) - (a.values[0].value || 0))
+  const main = rows.filter((row) => !row.residual).sort((a, b) => roundShare(b.values[0].value || 0) - roundShare(a.values[0].value || 0))
   return { rows: [...main, ...rows.filter((row) => row.residual)], bases: dists.map((dist) => dist.n) }
 }
