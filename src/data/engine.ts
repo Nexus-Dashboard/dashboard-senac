@@ -61,6 +61,34 @@ export function scopeMask(ds: Dataset, scope: ScopeKey): Mask {
   return out
 }
 
+/**
+ * Recorte geográfico que a máscara cobre por inteiro: "brasil", o slug da região ou a UF.
+ * Null quando há filtro ou quando as linhas não formam um desses recortes.
+ */
+export function exactScope(ds: Dataset, mask: Mask): string | null {
+  if (isTotalSample(ds, mask)) return "brasil"
+  const place = ds.uf ?? ds.geo
+  if (!place) return null
+  const inside = new Set<number>()
+  const outside = new Set<number>()
+  for (let i = 0; i < ds.n; i++) (mask[i] ? inside : outside).add(place[i])
+  // algum lugar pela metade = há filtro
+  if (!inside.size || inside.has(0) || [...inside].some((code) => outside.has(code))) return null
+
+  if (ds.uf) {
+    const ufOf = (code: number) => ds.ufValues[code - 1]
+    const [first] = inside
+    if (inside.size === 1) return ufOf(first)
+    const region = UF_TO_REGION[ufOf(first)]
+    const same = (code: number) => UF_TO_REGION[ufOf(code)] === region
+    return [...inside].every(same) && ![...outside].some(same) ? region : null
+  }
+
+  // state_user: 2 = o próprio estado; 1 = resto da região
+  if (ds.scope.level !== "state" || !inside.has(2)) return null
+  return inside.has(1) ? ds.scope.region : ds.scope.uf
+}
+
 /** Região de cada linha (só para admin e national_user, que recebem a UF) */
 export function regionCodes(ds: Dataset, regions: RegionSlug[]): Uint8Array | null {
   if (!ds.uf) return null
@@ -299,11 +327,20 @@ export interface NpsResult {
 }
 
 /**
- * Notas 0-10 gravadas como código = nota + offset; códigos excluídos (NS/NR) ficam fora da base.
- * Na amostra total o relatório soma as notas já arredondadas (71 - 7 = 64, e não 65,6);
- * nos recortes ele usa o valor direto da base.
+ * Como o relatório arredonda o NPS:
+ *  - "grades": soma as notas já arredondadas (amostra total: 71 - 7 = 64, e não 65,6);
+ *  - "groups": arredonda promotores e detratores (72 - 9 = 63, e não 62,8);
+ *  - "none": valor direto da base.
  */
-export function npsScores(ds: Dataset, def: { column: string; offset: number; excludeCodes: number[] }, mask: Mask): NpsResult {
+export type NpsRounding = "grades" | "groups" | "none"
+
+/** Notas 0-10 gravadas como código = nota + offset; códigos excluídos (NS/NR) ficam fora da base. */
+export function npsScores(
+  ds: Dataset,
+  def: { column: string; offset: number; excludeCodes: number[] },
+  mask: Mask,
+  rounding: NpsRounding = "none",
+): NpsResult {
   const codes = ds.codes[def.column]
   const excluded = new Set(def.excludeCodes)
   const grades = new Float64Array(11)
@@ -319,11 +356,12 @@ export function npsScores(ds: Dataset, def: { column: string; offset: number; ex
       n++
     }
   }
-  const total = isTotalSample(ds, mask)
   const group = (from: number, to: number) => {
     if (!base) return NaN
     const parts = Array.from(grades.slice(from, to + 1), (weight) => weight / base)
-    return total ? sumRounded(parts) : parts.reduce((sum, part) => sum + part, 0)
+    if (rounding === "grades") return sumRounded(parts)
+    const sum = parts.reduce((total, part) => total + part, 0)
+    return rounding === "groups" ? roundShare(sum) : sum
   }
   const promoters = group(9, 10)
   const detractors = group(0, 6)

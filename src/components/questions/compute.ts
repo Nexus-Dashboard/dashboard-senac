@@ -10,6 +10,7 @@ import {
   isTotalSample,
   npsScores,
   distribution,
+  exactScope,
   maskFromCodes,
   multiDistribution,
   numMean,
@@ -23,7 +24,7 @@ import {
 } from "../../data/engine"
 import { REGIONS, REGION_LABELS } from "../../lib/geo"
 import { valueCodes, valueLabel, variableLabel } from "../../surveys/dictionary"
-import { REPORT_VALUES } from "../../surveys/reportValues"
+import { REPORT_VALUES, type ReportCut } from "../../surveys/reportValues"
 import type {
   BreakdownDef,
   GridQuestion,
@@ -49,21 +50,36 @@ import type { ScoreSeries } from "../charts/ScorePanel"
 
 const NOMINAL = ["#0E5A8A", "#3F8FCB", "#8CC3EA", "#F2A964", "#D5641B", "#6B4C9A", "#B28DD6"]
 
-/**
- * Proporções de uma coluna. Na amostra total, o valor publicado no relatório
- * (surveys/reportValues.ts) tem prioridade sobre o calculado.
- */
+/** Ajustes do relatório que valem neste recorte (surveys/reportValues.ts) */
+function reportCut(ds: Dataset, mask: Mask): ReportCut {
+  const cuts = REPORT_VALUES[ds.id]
+  const scope = cuts ? exactScope(ds, mask) : null
+  return (scope && cuts[scope]) || {}
+}
+
+/** Proporções de uma coluna. O valor publicado no relatório tem prioridade sobre o calculado. */
 function columnShares(ds: Dataset, column: string, mask: Mask) {
   const dist = distribution(ds, column, mask)
-  const listed = REPORT_VALUES[ds.id]?.[column]
-  const published = listed && isTotalSample(ds, mask) ? listed : {}
+  const report = reportCut(ds, mask)
+  const published = report.shares?.[column] ?? {}
+  const direct = report.directNets?.includes(column)
   const of = (code: number) => (dist.base ? (published[code] ?? (dist.weights[code] ?? 0) / dist.base) : NaN)
   return {
     dist,
     of,
-    /** percentual somado (ex.: muito positiva + positiva): fecha com as parcelas exibidas */
-    net: (codes: number[]) => sumRounded(codes.map(of)),
+    /** percentual somado (ex.: muito positiva + positiva): fecha com as parcelas exibidas, salvo em directNets */
+    net: (codes: number[]) => (direct ? share(dist, codes) : sumRounded(codes.map(of))),
   }
+}
+
+function reportNps(ds: Dataset, def: NpsQuestion["nps"], mask: Mask) {
+  const rounding = isTotalSample(ds, mask) ? "grades" : reportCut(ds, mask).npsByGroup ? "groups" : "none"
+  return npsScores(ds, def, mask, rounding)
+}
+
+function reportIndex(ds: Dataset, def: IndexQuestion["index"], mask: Mask) {
+  const result = indexScores(ds, def, mask)
+  return { ...result, value: reportCut(ds, mask).index ?? result.value }
 }
 
 interface ScaleSpec {
@@ -393,11 +409,11 @@ export function kpiValue(kpi: Kpi, ds: Dataset, mask: Mask): { value: number; n:
     return { value: result.mean, n: result.n }
   }
   if (metric.kind === "index") {
-    const result = indexScores(ds, metric.index, mask)
+    const result = reportIndex(ds, metric.index, mask)
     return { value: result.value, n: result.n }
   }
   if (metric.kind === "nps") {
-    const result = npsScores(ds, metric.nps, mask)
+    const result = reportNps(ds, metric.nps, mask)
     return { value: result.nps, n: result.n }
   }
   if (metric.kind === "text") {
@@ -412,7 +428,7 @@ export function kpiValue(kpi: Kpi, ds: Dataset, mask: Mask): { value: number; n:
 
 export function indexSeries(question: IndexQuestion, ds: Dataset, series: Series[]): ScoreSeries[] {
   return series.map((item) => {
-    const result = indexScores(ds, question.index, item.mask)
+    const result = reportIndex(ds, question.index, item.mask)
     return {
       key: item.key,
       label: item.label,
@@ -425,7 +441,7 @@ export function indexSeries(question: IndexQuestion, ds: Dataset, series: Series
 }
 
 export function npsSeries(question: NpsQuestion, ds: Dataset, series: Series[]) {
-  return series.map((item) => ({ key: item.key, label: item.label, short: item.short, color: item.color, ...npsScores(ds, question.nps, item.mask) }))
+  return series.map((item) => ({ key: item.key, label: item.label, short: item.short, color: item.color, ...reportNps(ds, question.nps, item.mask) }))
 }
 
 export function checkboxRank(question: CheckboxQuestion, config: SurveyConfig, ds: Dataset, series: Series[]) {

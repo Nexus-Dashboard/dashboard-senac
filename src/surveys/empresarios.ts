@@ -27,7 +27,7 @@ export const empresarios: SurveyConfig = {
   description: "1.000 entrevistas ponderadas (861 casos) com empresas do comércio de bens, serviços e turismo.",
   dictionary: empresariosDictionary,
   sampleNote:
-    "Entrevistas por telefone (17/08 a 25/09/2026) com decisores de empresas pequenas e médias/grandes. Resultados ponderados (porte × região, base ponderada 1.000). Por estado as bases são pequenas e Roraima não teve entrevista: leia com cautela. Percentuais somados (ex.: conhece muito bem + bem) são a soma das partes já arredondadas, como no relatório.",
+    "Entrevistas por telefone (17/08 a 25/09/2026) com decisores de empresas pequenas e médias/grandes. Resultados ponderados (porte × região, base ponderada 1.000). Por estado as bases são pequenas e Roraima não teve entrevista: leia com cautela. Percentuais somados (ex.: conhece muito bem + bem) são, em geral, a soma das partes já arredondadas, como no relatório.",
 
   filters: [
     { id: "porte", label: "Porte da empresa", column: "tamanho_cotas" },

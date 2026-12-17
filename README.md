@@ -24,8 +24,11 @@ Mesma infraestrutura do dashboard do Sesc (`Nexus/Sesc/dashboard-sesc`).
     - P27, P29 e P33: valor direto da base, como nos slides.
     - Ranking: ordena pelo percentual exibido; empate fica na ordem do questionário.
     - Excel: grava o percentual inteiro, para o `=SOMA` fechar com os slides.
-    - Valores publicados: `src/surveys/reportValues.ts` lista as células em que o slide traz 1 p.p. a mais ou a menos do que a base dá (ex.: SESI no top of mind, 1% no slide e 1,61% na base). Valem só na amostra total, sem recorte nem filtro. Se a base mudar, revise essa lista.
-  - **NPS:** 64 na amostra total, como no relatório, que soma as notas já arredondadas (71 − 7); sem esse arredondamento daria 65,6. Nos recortes o relatório usa o valor direto da base, e o painel também.
+    - Ajustes por recorte: `src/surveys/reportValues.ts` lista o que as auditorias fixaram e a regra geral não reproduz, no Brasil, na região ou na UF. Cada item vale só no recorte exato, sem filtro (`exactScope`). Se a base mudar, revise essa lista.
+      - `shares`: células em que o relatório traz 1 p.p. a mais ou a menos do que a base (ex.: SESI no top of mind, 1% no slide e 1,61% na base).
+      - `directNets`: totais de RS, PR e RJ que ficam com o valor do PDF do estado mesmo sem fechar com as parcelas (RS, imagem do Senac: 57% + 24%, total 82%). Decisão da auditoria dos estados, não é erro.
+      - `index`: Indicador de RO, PB e RS.
+  - **NPS:** 64 na amostra total, como no relatório, que soma as notas já arredondadas (71 − 7); sem esse arredondamento daria 65,6. Nos 13 estados com `npsByGroup` (auditoria dos estados), promotores e detratores são arredondados antes da conta (72 − 9 = 63). Nos demais recortes, valor direto da base.
   - Validados contra o relatório: 76,2 (com todos os estados e regiões), 88,4 (com dimensões e portes) e NPS por segmento.
 - **Perguntas e seções:** `src/surveys/populacao.ts` e `src/surveys/empresarios.ts`.
 - **Marca:** `src/lib/brand.ts`, `tailwind.config.js` e `src/components/charts/palette.ts`.
