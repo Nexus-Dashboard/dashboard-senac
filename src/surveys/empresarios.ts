@@ -24,12 +24,14 @@ export const empresarios: SurveyConfig = {
   apiId: "senac-empresarios",
   title: "Empresários",
   short: "Empresários",
-  description: "1.000 entrevistas ponderadas (861 casos) com empresas do comércio de bens, serviços e turismo.",
+  description: "1.000 entrevistas (base ponderada) com empresas do comércio de bens, serviços e turismo.",
   dictionary: empresariosDictionary,
   // Decisão de 12/2026: esta pesquisa não abre por estado
   geoLevel: "region",
+  // O relatório mostra as bases ponderadas (ex.: "Base: 444" = já se relacionou), não as 861 entrevistas
+  weightedBase: 1000,
   sampleNote:
-    "Entrevistas por telefone (17/08 a 25/09/2026) com decisores de empresas pequenas e médias/grandes. Resultados ponderados (porte × região, base ponderada 1.000). Leitura aberta até o nível de região; na região Norte, Roraima não teve entrevista. Percentuais somados (ex.: conhece muito bem + bem) são, em geral, a soma das partes já arredondadas, como no relatório.",
+    "Entrevistas por telefone (17/08 a 25/09/2026) com decisores de empresas pequenas e médias/grandes. Resultados e bases ponderados (porte × região, total de 1.000). Leitura aberta até o nível de região; na região Norte, Roraima não teve entrevista. Percentuais somados (ex.: conhece muito bem + bem) são, em geral, a soma das partes já arredondadas, como no relatório.",
 
   filters: [
     { id: "porte", label: "Porte da empresa", column: "tamanho_cotas" },

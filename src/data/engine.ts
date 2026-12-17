@@ -26,6 +26,13 @@ export function maskFromCodes(column: Codes | undefined, accepted: Iterable<numb
   return out
 }
 
+/** Base exibida (n) das linhas da máscara: entrevistas ou base ponderada (Dataset.count) */
+export function baseCount(ds: Dataset, mask: Mask) {
+  let sum = 0
+  for (let i = 0; i < ds.n; i++) if (mask[i]) sum += ds.count[i]
+  return Math.round(sum)
+}
+
 export function countMask(mask: Mask) {
   let count = 0
   for (let i = 0; i < mask.length; i++) count += mask[i]
@@ -103,7 +110,7 @@ export function regionCodes(ds: Dataset, regions: RegionSlug[]): Uint8Array | nu
 export interface Distribution {
   /** soma dos pesos com resposta (código != 0) */
   base: number
-  /** casos com resposta (não ponderado) */
+  /** base exibida de quem respondeu: entrevistas ou base ponderada (Dataset.count) */
   n: number
   /** peso acumulado por código */
   weights: Float64Array
@@ -121,10 +128,10 @@ export function distributionOf(codes: Codes | undefined, maxCode: number, ds: Da
       if (code === 0) continue
       weights[code] += w[i]
       base += w[i]
-      n++
+      n += ds.count[i]
     }
   }
-  return { base, n, weights }
+  return { base, n: Math.round(n), weights }
 }
 
 export function distribution(ds: Dataset, column: string, mask: Mask): Distribution {
@@ -172,7 +179,7 @@ export function multiDistribution(ds: Dataset, columns: string[], mask: Mask): M
       if (!mask[i] || first[i] === 0) continue
       const w = ds.weight[i]
       base += w
-      n++
+      n += ds.count[i]
       seen.fill(0)
       columns.forEach((column, mention) => {
         const code = ds.codes[column]?.[i] ?? 0
@@ -183,7 +190,7 @@ export function multiDistribution(ds: Dataset, columns: string[], mask: Mask): M
       })
     }
   }
-  return { base, n, weights, byMention }
+  return { base, n: Math.round(n), weights, byMention }
 }
 
 export interface MeanResult {
@@ -204,10 +211,10 @@ export function codeMean(ds: Dataset, column: string, mask: Mask, min = 1, max =
       if (!mask[i] || code < min || code > max) continue
       sum += code * ds.weight[i]
       base += ds.weight[i]
-      n++
+      n += ds.count[i]
     }
   }
-  return { mean: base ? sum / base : NaN, base, n }
+  return { mean: base ? sum / base : NaN, base, n: Math.round(n) }
 }
 
 export function numMean(ds: Dataset, column: string, mask: Mask): MeanResult {
@@ -221,10 +228,10 @@ export function numMean(ds: Dataset, column: string, mask: Mask): MeanResult {
       if (!mask[i] || Number.isNaN(value)) continue
       sum += value * ds.weight[i]
       base += ds.weight[i]
-      n++
+      n += ds.count[i]
     }
   }
-  return { mean: base ? sum / base : NaN, base, n }
+  return { mean: base ? sum / base : NaN, base, n: Math.round(n) }
 }
 
 export function fold(text: string) {
@@ -303,14 +310,14 @@ export function indexScores(
     rowDims.forEach((value, index) => (dimSums[index] += value * w))
     totalSum += total * w
     base += w
-    n++
+    n += ds.count[i]
   }
 
   return {
     value: base ? (totalSum / base) * 100 : NaN,
     dims: Array.from(dimSums, (sum) => (base ? (sum / base) * 100 : NaN)),
     base,
-    n,
+    n: Math.round(n),
   }
 }
 
@@ -353,7 +360,7 @@ export function npsScores(
       const w = ds.weight[i]
       grades[code - def.offset] += w
       base += w
-      n++
+      n += ds.count[i]
     }
   }
   const group = (from: number, to: number) => {
@@ -365,7 +372,7 @@ export function npsScores(
   }
   const promoters = group(9, 10)
   const detractors = group(0, 6)
-  return { promoters, passives: group(7, 8), detractors, nps: (promoters - detractors) * 100, base, n }
+  return { promoters, passives: group(7, 8), detractors, nps: (promoters - detractors) * 100, base, n: Math.round(n) }
 }
 
 // ---------------------------------------------------------------- múltipla resposta por coluna
@@ -391,8 +398,8 @@ export function checkboxDistribution(ds: Dataset, columns: string[], mask: Mask)
     })
     if (any) {
       base += ds.weight[i]
-      n++
+      n += ds.count[i]
     }
   }
-  return { marked, base, n }
+  return { marked, base, n: Math.round(n) }
 }

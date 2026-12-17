@@ -15,6 +15,7 @@ Mesma infraestrutura do dashboard do Sesc (`Nexus/Sesc/dashboard-sesc`).
   - Contrato em `Nexus/api/docs/CLIENT_SURVEYS.md`.
 - **Recorte geográfico:** a População abre por Brasil, região e estado; os Empresários, só por Brasil e região (`geoLevel: "region"` em `src/surveys/empresarios.ts`).
   - O recorte escolhido é compartilhado: quem está em um estado na População vê a região dele nos Empresários (`scopeIn`).
+- **Bases (n):** a População mostra o número de entrevistas; os Empresários, a base ponderada (total de 1.000, como no relatório: "Base: 444" = já se relacionou), configurada em `weightedBase`. Os pesos da planilha somam 998,54 e são reescalados para 1.000, o que não muda nenhum percentual (`Dataset.count`).
 - **Rótulos:** `npm run dictionary` lê os dicionários do SPSS na pasta do cliente (`../Senac Dash.xlsx`, `../Senac Empresários.xlsx`) e gera `src/surveys/dictionary/*.json`.
   - Nenhuma base, relatório ou dicionário fica dentro deste repositório.
   - Itens que o dicionário não nomeia vêm do questionário, em `src/surveys/dictionary/index.ts`.
@@ -29,7 +30,7 @@ Mesma infraestrutura do dashboard do Sesc (`Nexus/Sesc/dashboard-sesc`).
     - Ajustes por recorte: `src/surveys/reportValues.ts` lista o que as auditorias fixaram e a regra geral não reproduz, no Brasil, na região ou na UF. Cada item vale só no recorte exato, sem filtro (`exactScope`). Se a base mudar, revise essa lista.
       - `shares`: células em que o relatório traz 1 p.p. a mais ou a menos do que a base (ex.: SESI no top of mind, 1% no slide e 1,61% na base).
       - `directNets`: totais de RS, PR e RJ que ficam com o valor do PDF do estado mesmo sem fechar com as parcelas (RS, imagem do Senac: 57% + 24%, total 82%). Decisão da auditoria dos estados, não é erro.
-      - `index`: Indicador de RO, PB e RS.
+      - `index` e `nps`: valores publicados que nenhuma regra reproduz (Indicador de RO, PB e RS na População; NPS do Nordeste e do Centro-Oeste e Indicador do Centro-Oeste nos Empresários).
   - **NPS:** 64 na amostra total, como no relatório, que soma as notas já arredondadas (71 − 7); sem esse arredondamento daria 65,6. Nos 13 estados com `npsByGroup` (auditoria dos estados), promotores e detratores são arredondados antes da conta (72 − 9 = 63). Nos demais recortes, valor direto da base.
   - Validados contra o relatório: 76,2 (com todos os estados e regiões), 88,4 (com dimensões e portes) e NPS por segmento.
 - **Perguntas e seções:** `src/surveys/populacao.ts` e `src/surveys/empresarios.ts`.

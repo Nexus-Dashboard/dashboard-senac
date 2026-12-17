@@ -9,7 +9,10 @@ function queryOptions(surveyId: string, userId: string | undefined) {
   return {
     queryKey: ["survey", surveyId, userId],
     queryFn: async ({ signal }: { signal: AbortSignal }) =>
-      decodeSurvey(await api<SurveyPayload>(`/api/clients/surveys/${getSurveyConfig(surveyId)?.apiId ?? surveyId}/data`, { signal })),
+      decodeSurvey(
+        await api<SurveyPayload>(`/api/clients/surveys/${getSurveyConfig(surveyId)?.apiId ?? surveyId}/data`, { signal }),
+        getSurveyConfig(surveyId)?.weightedBase,
+      ),
     staleTime: 10 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
     retry: 1,

@@ -33,6 +33,11 @@ export interface Dataset {
   modifiedTime: string | null
   scope: SurveyPayload["scope"]
   weight: Float64Array
+  /**
+   * Quanto cada linha conta no n exibido: 1 (entrevistas) ou o peso reescalado para a
+   * base ponderada da pesquisa (config.weightedBase)
+   */
+  count: Float64Array
   /** colunas codificadas e abertas: 0 = em branco */
   codes: Record<string, Codes>
   /** maior código de cada coluna (dimensiona os acumuladores) */
@@ -61,7 +66,15 @@ function maxOf(values: Codes) {
   return max
 }
 
-export function decodeSurvey(payload: SurveyPayload): Dataset {
+// A planilha Google guarda os pesos com 2 casas (os dos Empresários somam 998,54):
+// reescala para o total publicado, sem mudar nenhum percentual
+function rowCounts(weight: Float64Array, weightedBase: number | undefined) {
+  if (!weightedBase) return new Float64Array(weight.length).fill(1)
+  const total = weight.reduce((sum, value) => sum + value, 0)
+  return Float64Array.from(weight, (value) => (total ? (value * weightedBase) / total : 0))
+}
+
+export function decodeSurvey(payload: SurveyPayload, weightedBase?: number): Dataset {
   const codes: Dataset["codes"] = {}
   const maxCode: Dataset["maxCode"] = {}
   const texts: Dataset["texts"] = {}
@@ -79,13 +92,15 @@ export function decodeSurvey(payload: SurveyPayload): Dataset {
     }
   }
 
+  const weight = Float64Array.from(payload.weight)
   return {
     id: payload.survey.id,
     title: payload.survey.title,
     n: payload.n,
     modifiedTime: payload.survey.modifiedTime,
     scope: payload.scope,
-    weight: Float64Array.from(payload.weight),
+    weight,
+    count: rowCounts(weight, weightedBase),
     codes,
     maxCode,
     texts,

@@ -214,6 +214,11 @@ export interface SurveyConfig {
   filters: FilterDef[]
   breakdowns: BreakdownDef[]
   audience?: AudienceDef
+  /**
+   * Total da base ponderada. Com ele, toda base exibida (n) é a soma dos pesos reescalada
+   * para esse total, como no relatório; sem ele, é o número de entrevistas.
+   */
+  weightedBase?: number
   /** menor recorte geográfico aberto na pesquisa; sem isto, vai até o estado */
   geoLevel?: "region"
   sampleNote: string

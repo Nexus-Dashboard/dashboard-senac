@@ -73,8 +73,10 @@ function columnShares(ds: Dataset, column: string, mask: Mask) {
 }
 
 function reportNps(ds: Dataset, def: NpsQuestion["nps"], mask: Mask) {
-  const rounding = isTotalSample(ds, mask) ? "grades" : reportCut(ds, mask).npsByGroup ? "groups" : "none"
-  return npsScores(ds, def, mask, rounding)
+  const report = reportCut(ds, mask)
+  const rounding = isTotalSample(ds, mask) ? "grades" : report.npsByGroup ? "groups" : "none"
+  const result = npsScores(ds, def, mask, rounding)
+  return { ...result, nps: report.nps ?? result.nps }
 }
 
 function reportIndex(ds: Dataset, def: IndexQuestion["index"], mask: Mask) {

@@ -17,6 +17,8 @@ export interface ExportMeta {
   user: string
   generatedAt: Date
   sampleNote: string
+  /** total da base ponderada, quando as bases exportadas são ponderadas */
+  weightedBase: number | null
   disclaimer: string
 }
 
@@ -38,6 +40,7 @@ export function buildMeta(config: SurveyConfig, analysis: Analysis, chips: Activ
     user,
     generatedAt: new Date(),
     sampleNote: config.sampleNote,
+    weightedBase: config.weightedBase ?? null,
     disclaimer: BRAND.disclaimer,
   }
 }

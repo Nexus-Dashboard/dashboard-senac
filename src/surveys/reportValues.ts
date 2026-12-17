@@ -16,6 +16,8 @@ export interface ReportCut {
   index?: number
   /** NPS = promotores − detratores, os dois já arredondados (72% − 9% = 63, e não 62,8) */
   npsByGroup?: boolean
+  /** NPS publicado, quando nenhuma regra de arredondamento o reproduz */
+  nps?: number
 }
 
 // pesquisa -> recorte -> ajustes
@@ -51,6 +53,9 @@ export const REPORT_VALUES: Record<string, Record<string, ReportCut>> = {
         P3_6: { 6: 0.01 },
       },
     },
+    // Slides 132 (indicador) e 140 (NPS). Base: NPS 68,55 e 61,62; indicador 87,59
+    nordeste: { nps: 68.6 },
+    "centro-oeste": { nps: 62.0, index: 87.7 },
     sudeste: {
       shares: {
         // Confiança: slides 81, 83 e 87. Base: 71,46%, 26,48% e 33,52%

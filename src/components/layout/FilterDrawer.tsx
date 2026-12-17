@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import clsx from "clsx"
 import { Check, RotateCcw, X } from "lucide-react"
 import type { Dataset } from "../../data/decode"
-import { andMask, countMask, maskFromCodes, scopeMask } from "../../data/engine"
+import { andMask, baseCount, maskFromCodes, scopeMask } from "../../data/engine"
 import { int } from "../../lib/format"
 import type { SurveyConfig } from "../../surveys/types"
 import { buildFilterMask, filterOptions, scopeIn, scopeLabel } from "../../view/analysis"
@@ -44,8 +44,8 @@ export function FilterDrawer({
     if (!ds) return null
     let mask = andMask(scopeMask(ds, scope), buildFilterMask(ds, config, staged))
     if (singleAudience && config.audience) mask = andMask(mask, maskFromCodes(ds.codes[config.audience.column], [singleAudience], ds.n))
-    const total = countMask(scopeMask(ds, scope))
-    return { count: countMask(mask), total }
+    const total = baseCount(ds, scopeMask(ds, scope))
+    return { count: baseCount(ds, mask), total }
   }, [ds, config, staged, scope, singleAudience])
 
   const toggle = (filterId: string, key: string) =>

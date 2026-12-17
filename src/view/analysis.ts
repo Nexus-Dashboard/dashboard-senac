@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import type { Dataset } from "../data/decode"
-import { andMask, countMask, fullMask, maskFromCodes, scopeMask, type Mask, type ScopeKey } from "../data/engine"
+import { andMask, baseCount, fullMask, maskFromCodes, scopeMask, type Mask, type ScopeKey } from "../data/engine"
 import { REGION_LABELS, UF_LABELS, UF_TO_REGION } from "../lib/geo"
 import { valueCodes, valueLabel } from "../surveys/dictionary"
 import type { FilterDef, OptionGroup, SurveyConfig } from "../surveys/types"
@@ -133,7 +133,7 @@ export function useAnalysis(config: SurveyConfig, ds: Dataset | undefined): Anal
       short,
       color,
       mask,
-      n: countMask(mask),
+      n: baseCount(ds, mask),
     })
 
     let series: Series[]
