@@ -214,5 +214,7 @@ export interface SurveyConfig {
   filters: FilterDef[]
   breakdowns: BreakdownDef[]
   audience?: AudienceDef
+  /** menor recorte geográfico aberto na pesquisa; sem isto, vai até o estado */
+  geoLevel?: "region"
   sampleNote: string
 }

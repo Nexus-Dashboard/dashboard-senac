@@ -13,6 +13,8 @@ Mesma infraestrutura do dashboard do Sesc (`Nexus/Sesc/dashboard-sesc`).
 - **Dados:** vêm só de `GET /api/clients/surveys/{senac-populacao|senac-empresarios}/data`.
   - A API lê a planilha Google e aplica a máscara de escopo no servidor: o usuário estadual recebe só o marcador Brasil / sua região / seu estado.
   - Contrato em `Nexus/api/docs/CLIENT_SURVEYS.md`.
+- **Recorte geográfico:** a População abre por Brasil, região e estado; os Empresários, só por Brasil e região (`geoLevel: "region"` em `src/surveys/empresarios.ts`).
+  - O recorte escolhido é compartilhado: quem está em um estado na População vê a região dele nos Empresários (`scopeIn`).
 - **Rótulos:** `npm run dictionary` lê os dicionários do SPSS na pasta do cliente (`../Senac Dash.xlsx`, `../Senac Empresários.xlsx`) e gera `src/surveys/dictionary/*.json`.
   - Nenhuma base, relatório ou dicionário fica dentro deste repositório.
   - Itens que o dicionário não nomeia vêm do questionário, em `src/surveys/dictionary/index.ts`.

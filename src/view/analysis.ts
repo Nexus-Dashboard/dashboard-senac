@@ -28,6 +28,14 @@ export function scopeShort(scope: ScopeKey) {
   return scope.uf
 }
 
+/**
+ * Recorte que vale nesta pesquisa. O recorte escolhido é o mesmo para todas; na que não abre
+ * por estado, a UF vira a região dela (e volta a ser a UF ao trocar de pesquisa).
+ */
+export function scopeIn(config: SurveyConfig, scope: ScopeKey): ScopeKey {
+  return config.geoLevel === "region" && scope.kind === "uf" ? { kind: "region", region: UF_TO_REGION[scope.uf] } : scope
+}
+
 /** Brasil -> Região -> Estado a partir do escopo escolhido */
 export function scopeChain(scope: ScopeKey): ScopeKey[] {
   if (scope.kind === "brasil") return [scope]
@@ -113,6 +121,7 @@ export function useAnalysis(config: SurveyConfig, ds: Dataset | undefined): Anal
 
   return useMemo(() => {
     if (!ds) return null
+    const geoScope = scopeIn(config, view.scope)
     const filterMask = buildFilterMask(ds, config, filters)
     const hasAudience = Boolean(config.audience)
     const audience = hasAudience ? view.audience : "compare"
@@ -131,13 +140,13 @@ export function useAnalysis(config: SurveyConfig, ds: Dataset | undefined): Anal
 
     if (hasAudience && singleAudience === null) {
       // Stakeholders: um série por público, no recorte geográfico escolhido
-      const geo = andMask(scopeMask(ds, view.scope), filterMask)
+      const geo = andMask(scopeMask(ds, geoScope), filterMask)
       series = config.audience!.options.map((option, index) =>
         make(`aud-${option.code}`, option.label, option.short, SERIES_COLORS.audience[index], andMask(geo, audienceMask(ds, config, option.code))),
       )
     } else {
       const base = singleAudience ? andMask(filterMask, audienceMask(ds, config, singleAudience)) : filterMask
-      const scopes = view.compare ? scopeChain(view.scope) : [view.scope]
+      const scopes = view.compare ? scopeChain(geoScope) : [geoScope]
       series = scopes.map((scope) =>
         make(
           `geo-${scope.kind}`,
@@ -149,6 +158,6 @@ export function useAnalysis(config: SurveyConfig, ds: Dataset | undefined): Anal
       )
     }
 
-    return { series, scope: view.scope, filterMask, audience, singleAudience }
+    return { series, scope: geoScope, filterMask, audience, singleAudience }
   }, [ds, config, filters, view.scope, view.compare, view.audience])
 }

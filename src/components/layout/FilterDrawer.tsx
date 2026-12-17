@@ -5,7 +5,7 @@ import type { Dataset } from "../../data/decode"
 import { andMask, countMask, maskFromCodes, scopeMask } from "../../data/engine"
 import { int } from "../../lib/format"
 import type { SurveyConfig } from "../../surveys/types"
-import { buildFilterMask, filterOptions, scopeLabel } from "../../view/analysis"
+import { buildFilterMask, filterOptions, scopeIn, scopeLabel } from "../../view/analysis"
 import { useView, type FilterState } from "../../view/ViewContext"
 import { Button } from "../ui/primitives"
 
@@ -37,14 +37,16 @@ export function FilterDrawer({
 
   const singleAudience = config.audience && view.audience !== "compare" ? Number(view.audience) : null
 
+  const scope = useMemo(() => scopeIn(config, view.scope), [config, view.scope])
+
   // Prévia com os filtros EM EDIÇÃO (não os aplicados) no recorte atual
   const preview = useMemo(() => {
     if (!ds) return null
-    let mask = andMask(scopeMask(ds, view.scope), buildFilterMask(ds, config, staged))
+    let mask = andMask(scopeMask(ds, scope), buildFilterMask(ds, config, staged))
     if (singleAudience && config.audience) mask = andMask(mask, maskFromCodes(ds.codes[config.audience.column], [singleAudience], ds.n))
-    const total = countMask(scopeMask(ds, view.scope))
+    const total = countMask(scopeMask(ds, scope))
     return { count: countMask(mask), total }
-  }, [ds, config, staged, view.scope, singleAudience])
+  }, [ds, config, staged, scope, singleAudience])
 
   const toggle = (filterId: string, key: string) =>
     setStaged((current) => {
@@ -74,7 +76,7 @@ export function FilterDrawer({
           <div>
             <h2 className="text-lg font-semibold text-ink">Filtros</h2>
             <p className="mt-0.5 text-xs text-ink-3">
-              {config.title} · {scopeLabel(view.scope)}. Opções de um mesmo filtro somam; filtros diferentes se combinam.
+              {config.title} · {scopeLabel(scope)}. Opções de um mesmo filtro somam; filtros diferentes se combinam.
             </p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-ink-3 hover:bg-plane hover:text-ink" aria-label="Fechar filtros">

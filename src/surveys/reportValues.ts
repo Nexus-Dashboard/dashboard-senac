@@ -38,6 +38,7 @@ export const REPORT_VALUES: Record<string, Record<string, ReportCut>> = {
     RJ: { directNets: ["P22"] },
   },
   "senac-empresarios": {
+    // Os ajustes por UF só aparecem se a pesquisa voltar a abrir por estado (geoLevel em empresarios.ts)
     brasil: {
       shares: {
         // Conhecimento, Senai "não conhece nada": slide 2%, base 1,497%
